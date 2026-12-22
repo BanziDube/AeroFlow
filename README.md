@@ -1,15 +1,14 @@
-CREATE TABLE #t (
-  MCategoryAmtLimit NUMERIC(9,2), MCategoryQtyLimit NUMERIC(9,2),
-  FCategoryAmtLimit NUMERIC(9,2), FCategoryQtyLimit NUMERIC(9,2),
-  HCategoryAmtLimit NUMERIC(9,2), HCategorytyLimit NUMERIC(9,2),
-  MCategoryAmtLimitUsed NUMERIC(9,2), MCategoryQtyLimitUsed NUMERIC(9,2),
-  FCategoryAmtLimitUsed NUMERIC(9,2), FCategoryQtyLimitUsed NUMERIC(9,2),
-  HCategoryAmtLimitUsed NUMERIC(9,2), HCategoryQtyLimitUsed NUMERIC(9,2)
-);
-
-INSERT INTO #t
-EXEC ocm.dbo.sp_Active_Member_Benefit_Category_Limit_By_ProcDate_EXP_6
-     <beneficiary_member_id>, 1558, 1, '2026-10-22', '2026-01-01', '2026-10-22', 1, 0;
-
-SELECT * FROM #t;
-DROP TABLE #t;
+SELECT SUM(c.AMOUNT_PAID)      AS paid,
+       SUM(c.Savings_Amount)   AS sum_Savings_Amount,
+       SUM(c.AMOUNT_SAVINGS)   AS sum_AMOUNT_SAVINGS,
+       SUM(c.AMOUNT_PAID) - SUM(ISNULL(c.Savings_Amount,0))  AS paid_less_Savings_Amount,
+       SUM(c.AMOUNT_PAID) - SUM(ISNULL(c.AMOUNT_SAVINGS,0))  AS paid_less_AMOUNT_SAVINGS,
+       COUNT(*) AS claim_cnt
+FROM ocm.dbo.claims c WITH (NOLOCK)
+JOIN ocm.dbo.Benefits b WITH (NOLOCK) ON b.Benefit_ID = c.Benefit_ID
+WHERE c.MEMBER_ID = <beneficiary_member_id>
+  AND c.Scheme_ID = <scheme_id>
+  AND b.Benefit_Category_ID = 1558
+  AND c.DATE_start >= '2026-01-01'
+  AND c.DATE_start <= '2026-10-22'
+  AND c.Claim_Payment_ID IS NOT NULL;
